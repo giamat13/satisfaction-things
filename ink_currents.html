@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>זרמי דיו</title>
+<style>
+  :root{
+    --bg:#050608;
+    --ink:#eae6da;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;height:100%;overflow:hidden;
+    background:var(--bg);
+    font-family:'Segoe UI', system-ui, sans-serif;
+    cursor:crosshair;
+  }
+  canvas{display:block;}
+  #hud{
+    position:fixed; top:22px; left:50%; transform:translateX(-50%);
+    color:var(--ink); opacity:0.5; font-size:13px; letter-spacing:0.05em;
+    text-align:center; pointer-events:none; user-select:none;
+    transition:opacity 1.4s ease;
+  }
+  #hud.fade{opacity:0;}
+  #palette{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    display:flex; gap:10px; pointer-events:auto;
+  }
+  .swatch{
+    width:22px;height:22px;border-radius:50%;
+    border:1px solid rgba(234,230,218,0.35);
+    cursor:pointer; transition:transform .15s;
+  }
+  .swatch:hover{transform:scale(1.2);}
+  .swatch.active{box-shadow:0 0 0 2px rgba(234,230,218,0.7);}
+  #clear{
+    position:fixed; top:20px; right:22px;
+    padding:8px 14px; border-radius:20px;
+    border:1px solid rgba(234,230,218,0.25);
+    background:rgba(255,255,255,0.03);
+    color:var(--ink); font-size:12px; letter-spacing:0.04em;
+    cursor:pointer; opacity:0.65; transition:opacity .2s;
+  }
+  #clear:hover{opacity:1;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">גררו את העכבר כדי לשחרר דיו לתוך הזרם &nbsp;·&nbsp; <b>זרמי דיו</b></div>
+<div id="palette">
+  <div class="swatch active" style="background:#e8613c" data-c="232,97,60"></div>
+  <div class="swatch" style="background:#3ea6e6" data-c="62,166,230"></div>
+  <div class="swatch" style="background:#e6c93e" data-c="230,201,62"></div>
+  <div class="swatch" style="background:#5be69b" data-c="91,230,155"></div>
+  <div class="swatch" style="background:#c98be6" data-c="201,139,230"></div>
+</div>
+<button id="clear">נקה הכל</button>
+
+<script>
+(function(){
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W,H,DPR = Math.min(window.devicePixelRatio||1,2);
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W*DPR; canvas.height = H*DPR;
+    canvas.style.width = W+'px'; canvas.style.height = H+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    initField();
+  }
+
+  // simple velocity field grid (curl-noise-like via sine sums) that ink particles follow
+  const CELL = 26;
+  let cols, rows, field;
+
+  function initField(){
+    cols = Math.ceil(W/CELL)+2;
+    rows = Math.ceil(H/CELL)+2;
+    field = new Array(cols*rows);
+  }
+  window.addEventListener('resize', resize);
+
+  let t0 = performance.now();
+  function curl(x,y,time){
+    // pseudo curl noise from layered sines - cheap and organic
+    const s = 0.0022;
+    const a = Math.sin(x*s*1.3 + time*0.00012) + Math.cos(y*s*1.7 - time*0.00009);
+    const b = Math.cos(x*s*0.9 - time*0.00015) + Math.sin(y*s*1.1 + time*0.0001);
+    return { vx: a*0.6, vy: b*0.6 };
+  }
+
+  let activeColor = [232,97,60];
+  document.querySelectorAll('.swatch').forEach(sw=>{
+    sw.addEventListener('click', ()=>{
+      document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+      sw.classList.add('active');
+      activeColor = sw.dataset.c.split(',').map(Number);
+    });
+  });
+
+  document.getElementById('clear').addEventListener('click', ()=>{
+    ctx.fillStyle = '#050608';
+    ctx.fillRect(0,0,W,H);
+    particles = [];
+  });
+
+  class InkParticle{
+    constructor(x,y,color){
+      this.x=x; this.y=y;
+      this.vx=(Math.random()-0.5)*0.4;
+      this.vy=(Math.random()-0.5)*0.4;
+      this.color = color;
+      this.life=0;
+      this.max = 260 + Math.random()*220;
+      this.r = 1.2 + Math.random()*1.8;
+      this.alpha = 0.10 + Math.random()*0.08;
+    }
+    step(time){
+      const f = curl(this.x, this.y, time);
+      this.vx += f.vx*0.18; this.vy += f.vy*0.18;
+      this.vx *= 0.965; this.vy *= 0.965;
+      this.x += this.vx; this.y += this.vy;
+      this.life++;
+    }
+    draw(){
+      const t = this.life/this.max;
+      const fade = Math.max(0, 1-t);
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${this.color[0]},${this.color[1]},${this.color[2]},${this.alpha*fade})`;
+      ctx.arc(this.x, this.y, this.r + t*2.2, 0, Math.PI*2);
+      ctx.fill();
+    }
+    get dead(){ return this.life >= this.max || this.x<-20||this.x>W+20||this.y<-20||this.y>H+20; }
+  }
+
+  let particles = [];
+  let pointer = {x:W/2,y:H/2, down:false, px:W/2, py:H/2};
+
+  function emit(x,y,count){
+    for(let i=0;i<count;i++){
+      const jx = x + (Math.random()-0.5)*8;
+      const jy = y + (Math.random()-0.5)*8;
+      particles.push(new InkParticle(jx, jy, activeColor));
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e=>{
+    pointer.down = true;
+    pointer.x = e.clientX; pointer.y = e.clientY;
+    pointer.px = pointer.x; pointer.py = pointer.y;
+    emit(pointer.x, pointer.y, 26);
+    document.getElementById('hud').classList.add('fade');
+  });
+  window.addEventListener('pointerup', ()=> pointer.down=false);
+  window.addEventListener('pointermove', e=>{
+    pointer.px = pointer.x; pointer.py = pointer.y;
+    pointer.x = e.clientX; pointer.y = e.clientY;
+    if(pointer.down){
+      const dist = Math.hypot(pointer.x-pointer.px, pointer.y-pointer.py);
+      emit(pointer.x, pointer.y, Math.min(10, 2+dist*0.15));
+    }
+  });
+  // touch support already covered by pointer events
+
+  function fadeCanvas(){
+    ctx.fillStyle = 'rgba(5,6,8,0.045)';
+    ctx.fillRect(0,0,W,H);
+  }
+
+  function loop(now){
+    fadeCanvas();
+    particles.forEach(p=>{ p.step(now); p.draw(); });
+    particles = particles.filter(p=>!p.dead);
+    if(particles.length > 3200) particles.splice(0, particles.length-3200);
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  ctx.fillStyle = '#050608';
+  ctx.fillRect(0,0,W,H);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
