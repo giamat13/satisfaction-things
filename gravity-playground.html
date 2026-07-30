@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מגרש הכבידה</title>
+<style>
+  :root{
+    --bg:#05060a;
+    --panel:#0d0f18cc;
+    --accent:#7dd3fc;
+    --accent2:#f472b6;
+    --text:#e5e7eb;
+    --muted:#9ca3af;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:var(--bg);
+    overflow:hidden;
+    font-family:'Segoe UI', Arial, sans-serif;
+    color:var(--text);
+  }
+  canvas{
+    display:block;
+    position:fixed;
+    inset:0;
+    cursor:crosshair;
+  }
+  #ui{
+    position:fixed;
+    top:16px;
+    right:16px;
+    width:270px;
+    background:var(--panel);
+    backdrop-filter: blur(10px);
+    border:1px solid #ffffff1a;
+    border-radius:16px;
+    padding:16px 18px;
+    z-index:10;
+    box-shadow:0 10px 40px #0009;
+    transition:transform .3s ease, opacity .3s ease;
+  }
+  #ui.collapsed{
+    transform:translateX(calc(100% + 16px));
+    opacity:0;
+    pointer-events:none;
+  }
+  #ui h1{
+    font-size:16px;
+    margin:0 0 4px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    font-weight:800;
+  }
+  #ui p.sub{
+    margin:0 0 14px;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+  .row{
+    margin-bottom:12px;
+  }
+  .row label{
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  .row label span.val{
+    color:var(--accent);
+    font-weight:600;
+  }
+  input[type=range]{
+    width:100%;
+    accent-color:var(--accent);
+    cursor:pointer;
+  }
+  .btnrow{
+    display:flex;
+    gap:8px;
+    margin-top:6px;
+    flex-wrap:wrap;
+  }
+  button{
+    flex:1;
+    min-width:70px;
+    background:#ffffff10;
+    color:var(--text);
+    border:1px solid #ffffff22;
+    border-radius:10px;
+    padding:8px 6px;
+    font-size:12px;
+    cursor:pointer;
+    transition:.15s;
+  }
+  button:hover{
+    background:var(--accent);
+    color:#05060a;
+    border-color:var(--accent);
+  }
+  button.active{
+    background:var(--accent2);
+    color:#05060a;
+    border-color:var(--accent2);
+  }
+  #toggle{
+    position:fixed;
+    top:16px;
+    right:16px;
+    z-index:11;
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    background:var(--panel);
+    border:1px solid #ffffff1a;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    font-size:18px;
+    box-shadow:0 6px 20px #0007;
+  }
+  #hint{
+    position:fixed;
+    bottom:14px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:12px;
+    color:var(--muted);
+    background:#0d0f18aa;
+    padding:8px 14px;
+    border-radius:20px;
+    border:1px solid #ffffff14;
+    pointer-events:none;
+    z-index:9;
+    text-align:center;
+    white-space:nowrap;
+  }
+  #stats{
+    position:fixed;
+    bottom:14px;
+    right:16px;
+    font-size:11px;
+    color:var(--muted);
+    z-index:9;
+    direction:ltr;
+  }
+  hr.sep{
+    border:none;
+    border-top:1px solid #ffffff14;
+    margin:14px 0;
+  }
+  .legend{
+    display:flex;
+    gap:10px;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:8px;
+  }
+  .legend span{display:flex; align-items:center; gap:4px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="toggle" title="הצג/הסתר פאנל">⚙️</div>
+
+<div id="ui">
+  <h1>מגרש הכבידה</h1>
+  <p class="sub">
+    קליק שמאלי = בור כבידה מושך 🔵 · קליק ימני = דוחף 🩷 · לחיצה ממושכת/גרירה = מסלול נע.
+  </p>
+
+  <div class="row">
+    <label>מס' חלקיקים <span class="val" id="vCount">1200</span></label>
+    <input type="range" id="count" min="100" max="4000" step="100" value="1200">
+  </div>
+
+  <div class="row">
+    <label>עוצמת כבידה <span class="val" id="vGrav">1.0</span></label>
+    <input type="range" id="grav" min="0.1" max="3" step="0.1" value="1.0">
+  </div>
+
+  <div class="row">
+    <label>אורך שובל <span class="val" id="vTrail">0.12</span></label>
+    <input type="range" id="trail" min="0.02" max="0.4" step="0.01" value="0.12">
+  </div>
+
+  <div class="row">
+    <label>מהירות זמן <span class="val" id="vSpeed">1.0</span></label>
+    <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1.0">
+  </div>
+
+  <hr class="sep">
+
+  <div class="btnrow">
+    <button id="paletteBtn">🎨 החלף צבע</button>
+    <button id="clearBtn">🧹 נקה בורות</button>
+  </div>
+  <div class="btnrow">
+    <button id="pauseBtn">⏸️ השהה</button>
+    <button id="saveBtn">💾 שמור תמונה</button>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:var(--accent)"></i> מושך</span>
+    <span><i class="dot" style="background:var(--accent2)"></i> דוחף</span>
+  </div>
+</div>
+
+<div id="hint">געו/לחצו על המסך כדי ליצור בורות כבידה • גרירה = בור נע</div>
+<div id="stats">FPS: <span id="fps">--</span> · חלקיקים: <span id="pcount">--</span></div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W, H, DPR;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- Palettes ----------
+  const palettes = [
+    ['#7dd3fc','#f472b6','#a78bfa','#34d399'],
+    ['#fbbf24','#fb7185','#f472b6','#facc15'],
+    ['#34d399','#22d3ee','#818cf8','#4ade80'],
+    ['#f87171','#fb923c','#fbbf24','#f472b6'],
+    ['#e5e7eb','#94a3b8','#7dd3fc','#c4b5fd'],
+  ];
+  let paletteIdx = 0;
+
+  // ---------- State ----------
+  let PARTICLE_COUNT = 1200;
+  let GRAV = 1.0;
+  let TRAIL = 0.12;
+  let TIMESPEED = 1.0;
+  let paused = false;
+
+  const wells = []; // {x,y,mass, sign, id}
+  let particles = [];
+  let wellIdCounter = 0;
+
+  function rand(a,b){ return a + Math.random()*(b-a); }
+
+  function makeParticle(){
+    const palette = palettes[paletteIdx];
+    return {
+      x: rand(0,W),
+      y: rand(0,H),
+      vx: rand(-0.3,0.3),
+      vy: rand(-0.3,0.3),
+      color: palette[Math.floor(Math.random()*palette.length)],
+      size: rand(0.6,1.8)
+    };
+  }
+
+  function initParticles(){
+    particles = [];
+    for(let i=0;i<PARTICLE_COUNT;i++) particles.push(makeParticle());
+  }
+  initParticles();
+
+  function adjustParticleCount(){
+    if(particles.length < PARTICLE_COUNT){
+      const toAdd = PARTICLE_COUNT - particles.length;
+      for(let i=0;i<toAdd;i++) particles.push(makeParticle());
+    } else if(particles.length > PARTICLE_COUNT){
+      particles.length = PARTICLE_COUNT;
+    }
+  }
+
+  // ---------- Physics ----------
+  const MIN_DIST = 18;
+  const MAX_SPEED = 8;
+
+  function step(){
+    for(let i=0;i<particles.length;i++){
+      const p = particles[i];
+      let ax = 0, ay = 0;
+      for(let j=0;j<wells.length;j++){
+        const w = wells[j];
+        let dx = w.x - p.x;
+        let dy = w.y - p.y;
+        let distSq = dx*dx + dy*dy;
+        let dist = Math.sqrt(distSq) || 0.001;
+        if(dist < MIN_DIST) dist = MIN_DIST;
+        const force = (w.mass * GRAV * w.sign) / (dist*dist) * 220;
+        ax += (dx/dist) * force;
+        ay += (dy/dist) * force;
+      }
+      p.vx = (p.vx + ax * TIMESPEED) * 0.995;
+      p.vy = (p.vy + ay * TIMESPEED) * 0.995;
+
+      const sp = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
+      if(sp > MAX_SPEED){
+        p.vx = (p.vx/sp)*MAX_SPEED;
+        p.vy = (p.vy/sp)*MAX_SPEED;
+      }
+
+      p.x += p.vx * TIMESPEED;
+      p.y += p.vy * TIMESPEED;
+
+      // wrap around edges
+      if(p.x < -20) p.x = W+20;
+      if(p.x > W+20) p.x = -20;
+      if(p.y < -20) p.y = H+20;
+      if(p.y > H+20) p.y = -20;
+    }
+  }
+
+  // ---------- Render ----------
+  function render(){
+    ctx.fillStyle = `rgba(5,6,10,${TRAIL})`;
+    ctx.fillRect(0,0,W,H);
+
+    for(let i=0;i<particles.length;i++){
+      const p = particles[i];
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // draw wells
+    for(let j=0;j<wells.length;j++){
+      const w = wells[j];
+      const col = w.sign > 0 ? '#7dd3fc' : '#f472b6';
+      const grad = ctx.createRadialGradient(w.x,w.y,0,w.x,w.y,40);
+      grad.addColorStop(0, col+'aa');
+      grad.addColorStop(1, col+'00');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, 40, 0, Math.PI*2);
+      ctx.fill();
+
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, 5, 0, Math.PI*2);
+      ctx.stroke();
+    }
+  }
+
+  // ---------- FPS ----------
+  let lastTime = performance.now();
+  let frames = 0, fpsAccum = 0;
+  const fpsEl = document.getElementById('fps');
+  const pcountEl = document.getElementById('pcount');
+
+  function loop(now){
+    const dt = now - lastTime;
+    lastTime = now;
+    frames++;
+    fpsAccum += dt;
+    if(fpsAccum > 500){
+      fpsEl.textContent = Math.round(1000/(fpsAccum/frames));
+      pcountEl.textContent = particles.length;
+      frames = 0; fpsAccum = 0;
+    }
+
+    if(!paused) step();
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ---------- Interaction ----------
+  let dragWell = null;
+
+  function pointerPos(e){
+    if(e.touches && e.touches.length){
+      return {x: e.touches[0].clientX, y: e.touches[0].clientY};
+    }
+    return {x: e.clientX, y: e.clientY};
+  }
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('mousedown', e => {
+    const pos = pointerPos(e);
+    const sign = e.button === 2 ? -1 : 1;
+    const w = {x:pos.x, y:pos.y, mass: rand(0.6,1.2), sign, id: wellIdCounter++};
+    wells.push(w);
+    dragWell = w;
+  });
+
+  canvas.addEventListener('mousemove', e => {
+    if(dragWell){
+      const pos = pointerPos(e);
+      dragWell.x = pos.x;
+      dragWell.y = pos.y;
+    }
+  });
+
+  window.addEventListener('mouseup', () => { dragWell = null; });
+
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const pos = pointerPos(e);
+    const w = {x:pos.x, y:pos.y, mass: rand(0.6,1.2), sign: 1, id: wellIdCounter++};
+    wells.push(w);
+    dragWell = w;
+  }, {passive:false});
+
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if(dragWell){
+      const pos = pointerPos(e);
+      dragWell.x = pos.x;
+      dragWell.y = pos.y;
+    }
+  }, {passive:false});
+
+  canvas.addEventListener('touchend', () => { dragWell = null; });
+
+  // double click / long removal: keep max wells reasonable
+  function limitWells(){
+    while(wells.length > 6) wells.shift();
+  }
+  canvas.addEventListener('mousedown', limitWells);
+  canvas.addEventListener('touchstart', limitWells);
+
+  // ---------- UI wiring ----------
+  const $ = id => document.getElementById(id);
+
+  $('count').addEventListener('input', e => {
+    PARTICLE_COUNT = parseInt(e.target.value);
+    $('vCount').textContent = PARTICLE_COUNT;
+    adjustParticleCount();
+  });
+  $('grav').addEventListener('input', e => {
+    GRAV = parseFloat(e.target.value);
+    $('vGrav').textContent = GRAV.toFixed(1);
+  });
+  $('trail').addEventListener('input', e => {
+    TRAIL = parseFloat(e.target.value);
+    $('vTrail').textContent = TRAIL.toFixed(2);
+  });
+  $('speed').addEventListener('input', e => {
+    TIMESPEED = parseFloat(e.target.value);
+    $('vSpeed').textContent = TIMESPEED.toFixed(1);
+  });
+
+  $('paletteBtn').addEventListener('click', () => {
+    paletteIdx = (paletteIdx + 1) % palettes.length;
+    const palette = palettes[paletteIdx];
+    particles.forEach(p => {
+      p.color = palette[Math.floor(Math.random()*palette.length)];
+    });
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    wells.length = 0;
+  });
+
+  $('pauseBtn').addEventListener('click', () => {
+    paused = !paused;
+    $('pauseBtn').textContent = paused ? '▶️ המשך' : '⏸️ השהה';
+    $('pauseBtn').classList.toggle('active', paused);
+  });
+
+  $('saveBtn').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = 'gravity-playground.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  document.getElementById('toggle').addEventListener('click', () => {
+    document.getElementById('ui').classList.toggle('collapsed');
+  });
+
+  // initial hint fade
+  setTimeout(() => {
+    const hint = document.getElementById('hint');
+    hint.style.transition = 'opacity 1s';
+    hint.style.opacity = '0.5';
+  }, 4000);
+
+  // seed a couple of wells to start
+  wells.push({x: W*0.35, y: H*0.5, mass: 1, sign: 1, id: wellIdCounter++});
+  wells.push({x: W*0.65, y: H*0.5, mass: 0.8, sign: -1, id: wellIdCounter++});
+
+})();
+</script>
+
+</body>
+</html>

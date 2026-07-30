@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מראת הקסמים</title>
+<style>
+  :root{
+    --bg:#0a0a12;
+    --ink:#f0ece0;
+    --accent:#ffb45e;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;height:100%;overflow:hidden;
+    background:var(--bg);
+    font-family:'Segoe UI', system-ui, sans-serif;
+    cursor:crosshair;
+  }
+  canvas{display:block;}
+  #hud{
+    position:fixed; top:22px; left:50%; transform:translateX(-50%);
+    color:var(--ink); opacity:0.5; font-size:13px; letter-spacing:0.05em;
+    text-align:center; pointer-events:none; user-select:none;
+    transition:opacity 1.4s ease;
+  }
+  #hud.fade{opacity:0;}
+  #controls{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:16px;
+    background:rgba(255,255,255,0.04);
+    padding:10px 18px; border-radius:30px;
+    border:1px solid rgba(240,236,224,0.12);
+  }
+  #controls label{
+    color:var(--ink); font-size:12px; opacity:0.75; display:flex; align-items:center; gap:8px;
+  }
+  input[type=range]{
+    accent-color: var(--accent);
+    cursor:pointer;
+  }
+  #clear{
+    padding:6px 14px; border-radius:16px;
+    border:1px solid rgba(240,236,224,0.25);
+    background:rgba(255,255,255,0.03);
+    color:var(--ink); font-size:12px;
+    cursor:pointer; opacity:0.75; transition:opacity .2s;
+  }
+  #clear:hover{opacity:1;}
+  #symcount{color:var(--accent); font-weight:600; min-width:16px; display:inline-block; text-align:center;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">ציירו בכל מקום על המסך — כל קו משתקף סביב המרכז <b>· מראת הקסמים</b></div>
+<div id="controls">
+  <label>סימטריה: <span id="symcount">8</span>
+    <input type="range" id="sym" min="3" max="18" value="8">
+  </label>
+  <button id="clear">נקה</button>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W,H,DPR = Math.min(window.devicePixelRatio||1,2), cx, cy;
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W*DPR; canvas.height = H*DPR;
+    canvas.style.width = W+'px'; canvas.style.height = H+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    cx = W/2; cy = H/2;
+    ctx.fillStyle = '#0a0a12';
+    ctx.fillRect(0,0,W,H);
+  }
+  window.addEventListener('resize', resize);
+
+  let symmetry = 8;
+  const symInput = document.getElementById('sym');
+  const symLabel = document.getElementById('symcount');
+  symInput.addEventListener('input', ()=>{
+    symmetry = parseInt(symInput.value,10);
+    symLabel.textContent = symmetry;
+  });
+
+  document.getElementById('clear').addEventListener('click', ()=>{
+    ctx.fillStyle = 'rgba(10,10,18,1)';
+    ctx.fillRect(0,0,W,H);
+  });
+
+  let hue = 20;
+  let drawing = false;
+  let last = null;
+
+  function fadedBackdrop(){
+    ctx.fillStyle = 'rgba(10,10,18,0.02)';
+    ctx.fillRect(0,0,W,H);
+  }
+
+  function toCenter(x,y){ return { x: x-cx, y: y-cy }; }
+
+  function drawSymmetric(x0,y0,x1,y1){
+    const p0 = toCenter(x0,y0), p1 = toCenter(x1,y1);
+    const dist = Math.hypot(p1.x-p0.x, p1.y-p0.y);
+    const width = Math.min(6, 1.4 + dist*0.15);
+    hue += 0.6;
+    const color = `hsla(${hue % 360}, 85%, 65%, 0.85)`;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.lineCap = 'round';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+
+    const step = (Math.PI*2)/symmetry;
+    for(let i=0;i<symmetry;i++){
+      ctx.save();
+      ctx.rotate(step*i);
+      // draw stroke
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+      // mirrored reflection for extra richness
+      ctx.save();
+      ctx.scale(1,-1);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function pos(e){
+    if(e.touches && e.touches[0]) return {x:e.touches[0].clientX, y:e.touches[0].clientY};
+    return {x:e.clientX, y:e.clientY};
+  }
+
+  canvas.addEventListener('pointerdown', e=>{
+    drawing = true;
+    last = pos(e);
+    document.getElementById('hud').classList.add('fade');
+  });
+  window.addEventListener('pointerup', ()=>{ drawing=false; last=null; });
+  window.addEventListener('pointermove', e=>{
+    if(!drawing) return;
+    const p = pos(e);
+    if(last) drawSymmetric(last.x, last.y, p.x, p.y);
+    last = p;
+  });
+
+  function loop(){
+    fadedBackdrop();
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

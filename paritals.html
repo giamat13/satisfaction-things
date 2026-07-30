@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת חלקיקים אורגנית מתקדמת</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; background-color: #020617; overflow: hidden; font-family: 'Inter', sans-serif; }
+        canvas { display: block; cursor: crosshair; }
+        #ui { pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="ui" class="absolute top-8 right-8 z-10 p-6 bg-slate-900/40 backdrop-blur-2xl border border-slate-700/50 rounded-3xl">
+        <h1 class="text-white text-2xl font-bold mb-2 tracking-tight">שדה זרימה דינמי</h1>
+        <p class="text-slate-400 text-sm">הזז את העכבר לשינוי זרימה • לחץ ליצירת התפרצות</p>
+    </div>
+
+    <canvas id="stage"></canvas>
+
+    <script>
+        const canvas = document.getElementById('stage');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const mouse = { x: -1000, y: -1000, vx: 0, vy: 0, lastX: 0, lastY: 0 };
+        let hue = 200;
+
+        class Particle {
+            constructor(x, y, isBurst = false) {
+                this.x = x || Math.random() * window.innerWidth;
+                this.y = y || Math.random() * window.innerHeight;
+                this.size = Math.random() * 3 + 1;
+                this.vx = isBurst ? (Math.random() - 0.5) * 15 : (Math.random() - 0.5) * 2;
+                this.vy = isBurst ? (Math.random() - 0.5) * 15 : (Math.random() - 0.5) * 2;
+                this.life = 1.0;
+                this.decay = 0.005 + Math.random() * 0.01;
+                this.color = `hsl(${hue + Math.random() * 50}, 80%, 60%)`;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+
+                const dx = mouse.x - this.x;
+                const dy = mouse.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 250) {
+                    this.vx += mouse.vx * 0.2;
+                    this.vy += mouse.vy * 0.2;
+                }
+
+                if (this.x < 0 || this.x > window.innerWidth) this.vx *= -1;
+                if (this.y < 0 || this.y > window.innerHeight) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.vx = e.clientX - mouse.lastX;
+            mouse.vy = e.clientY - mouse.lastY;
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            mouse.lastX = e.clientX;
+            mouse.lastY = e.clientY;
+            hue += 0.5;
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            for(let i = 0; i < 30; i++) particles.push(new Particle(e.clientX, e.clientY, true));
+        });
+
+        function animate() {
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if(particles.length < 300) particles.push(new Particle());
+
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        animate();
+    </script>
+</body>
+</html>
