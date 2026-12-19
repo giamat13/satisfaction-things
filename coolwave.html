@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>אֵתֶר — גן האור והצליל</title>
+  <style>
+    :root {
+      --bg-0: #040712;
+      --bg-1: #091326;
+      --accent: #5eead4;
+      --accent-2: #a78bfa;
+      --accent-3: #f472b6;
+      --panel-bg: rgba(8, 14, 28, 0.56);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text-main: #f8fafc;
+      --text-muted: rgba(226, 232, 240, 0.72);
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 40%, var(--bg-1), var(--bg-0) 75%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Heebo", "Rubik", "Arial Hebrew", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Subtle ambient vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 48%, rgba(2, 4, 12, 0.58) 100%);
+      z-index: 1;
+    }
+
+    /* Glass HUD */
+    .hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .hud-top > * {
+      pointer-events: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+    }
+
+    .brand-orb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff, var(--accent) 55%, var(--accent-2));
+      box-shadow: 0 0 18px var(--accent), 0 0 32px var(--accent-2);
+      animation: pulseOrb 3.2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.22); opacity: 1; }
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 999px;
+      height: 40px;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-btn.icon-only {
+      width: 40px;
+      padding: 0;
+    }
+
+    .pill-btn.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 22px rgba(94, 234, 212, 0.22), var(--shadow);
+    }
+
+    .pill-btn.surprise-btn {
+      background: linear-gradient(135deg, rgba(94, 234, 212, 0.26), rgba(167, 139, 250, 0.28), rgba(244, 114, 182, 0.24));
+      border-color: rgba(255, 255, 255, 0.3);
+      font-weight: 600;
+    }
+
+    .pill-btn.surprise-btn:hover {
+      background: linear-gradient(135deg, rgba(94, 234, 212, 0.4), rgba(167, 139, 250, 0.42), rgba(244, 114, 182, 0.36));
+      box-shadow: 0 0 28px rgba(167, 139, 250, 0.4), var(--shadow);
+    }
+
+    .pill-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    /* Center onboarding whisper */
+    .whisper {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .whisper.hidden {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+
+    .whisper-title {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 700;
+      margin: 0 0 10px;
+      letter-spacing: -0.01em;
+      background: linear-gradient(120deg, #ffffff 0%, var(--accent) 48%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 40px rgba(94, 234, 212, 0.16);
+    }
+
+    .whisper-desc {
+      margin: 0;
+      font-size: clamp(14px, 2vw, 17px);
+      color: var(--text-muted);
+      max-width: 440px;
+      line-height: 1.6;
+    }
+
+    .whisper-chip {
+      margin-top: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+      color: #e2e8f0;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      animation: floatHint 3.6s ease-in-out infinite;
+    }
+
+    @keyframes floatHint {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      width: min(calc(100% - 24px), 780px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 24px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: var(--shadow);
+      max-width: 100%;
+    }
+
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-main);
+    }
+
+    .mode-btn.active {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 2px;
+    }
+
+    .palette-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 4px;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+      padding: 0;
+      background: none;
+      position: relative;
+    }
+
+    .swatch:hover {
+      transform: scale(1.18);
+    }
+
+    .swatch.active {
+      border-color: #fff;
+      transform: scale(1.14);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .slider-wrap input[type="range"] {
+      width: 78px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 20;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 13px;
+      color: #f8fafc;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Stats micro badge */
+    .meta-line {
+      pointer-events: none;
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.56);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .meta-line strong {
+      color: rgba(248, 250, 252, 0.86);
+      font-weight: 600;
+    }
+
+    @media (max-width: 640px) {
+      .brand-sub { display: none; }
+      .brand { padding: 8px 12px; }
+      .pill-btn { height: 36px; padding: 0 11px; font-size: 12px; }
+      .pill-btn.icon-only { width: 36px; }
+      .divider { display: none; }
+      .dock { border-radius: 20px; padding: 8px; gap: 6px; }
+      .mode-btn { padding: 6px 10px; font-size: 12px; }
+      .slider-wrap input[type="range"] { width: 64px; }
+      .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <div class="vignette"></div>
+
+  <!-- Top Bar -->
+  <header class="hud-top">
+    <div class="brand">
+      <div class="brand-orb"></div>
+      <div class="brand-text">
+        <span class="brand-title">אֵתֶר</span>
+        <span class="brand-sub">גן אינטראקטיבי של אור וצליל</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="pill-btn surprise-btn" id="btnSurprise" title="הפתעה אקראית">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>
+        </svg>
+        <span>תפתיע אותי</span>
+      </button>
+
+      <button class="pill-btn icon-only" id="btnAudio" title="הפעל / כבה צליל" aria-label="הפעל או כבה צליל">
+        <svg id="iconAudioOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+        <svg id="iconAudioOn" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+      </button>
+
+      <button class="pill-btn icon-only" id="btnSave" title="שמור כתמונה" aria-label="שמור כתמונה">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+      </button>
+
+      <button class="pill-btn icon-only" id="btnClear" title="נקה קנבס" aria-label="נקה קנבס">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Onboarding Overlay -->
+  <div class="whisper" id="whisper">
+    <h1 class="whisper-title">כל לחיצה מציירת צליל</h1>
+    <p class="whisper-desc">
+      גע בכל מקום כדי לשתול פרחי אור, גרור כדי למשוך שביטים, או לחץ על "תפתיע אותי" למופע אורגני חדש.
+    </p>
+    <div class="whisper-chip">
+      <span>✨</span>
+      <span>מומלץ להפעיל סאונד לחוויה המלאה</span>
+    </div>
+  </div>
+
+  <!-- Bottom Control Dock -->
+  <footer class="hud-bottom">
+    <div class="meta-line">
+      <span>כוכבים פעילים: <strong id="statNodes">0</strong></span>
+      <span>פריחות: <strong id="statBlooms">0</strong></span>
+      <span class="hide-sm">קיצור: <strong>Space</strong> להפתעה</span>
+    </div>
+
+    <div class="dock">
+      <div class="mode-group" role="tablist" aria-label="מצבי סימולציה">
+        <button class="mode-btn active" data-mode="garden">גן אור</button>
+        <button class="mode-btn" data-mode="cosmos">קוסמוס</button>
+        <button class="mode-btn" data-mode="aurora">אורורה</button>
+        <button class="mode-btn" data-mode="cymatics">גלים</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="palette-group" aria-label="פלטת צבעים">
+        <button class="swatch active" data-palette="0" title="זוהר הצפון" aria-label="זוהר הצפון" style="background: linear-gradient(135deg, #5eead4, #a78bfa, #38bdf8);"></button>
+        <button class="swatch" data-palette="1" title="שקיעת מדבר" aria-label="שקיעת מדבר" style="background: linear-gradient(135deg, #fbbf24, #fb7185, #c084fc);"></button>
+        <button class="swatch" data-palette="2" title="ים עמוק" aria-label="ים עמוק" style="background: linear-gradient(135deg, #22d3ee, #3b82f6, #818cf8);"></button>
+        <button class="swatch" data-palette="3" title="ניאון טוקיו" aria-label="ניאון טוקיו" style="background: linear-gradient(135deg, #f472b6, #a855f7, #34d399);"></button>
+      </div>
+
+      <div class="divider"></div>
+
+      <label class="slider-wrap">
+        <span>אנרגיה</span>
+        <input type="range" id="energySlider" min="0.4" max="2.0" step="0.1" value="1.0" />
+      </label>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const whisper = document.getElementById('whisper');
+      const toastEl = document.getElementById('toast');
+      const statNodes = document.getElementById('statNodes');
+      const statBlooms = document.getElementById('statBlooms');
+      const btnAudio = document.getElementById('btnAudio');
+      const iconAudioOff = document.getElementById('iconAudioOff');
+      const iconAudioOn = document.getElementById('iconAudioOn');
+      const btnSurprise = document.getElementById('btnSurprise');
+      const btnSave = document.getElementById('btnSave');
+      const btnClear = document.getElementById('btnClear');
+      const energySlider = document.getElementById('energySlider');
+      const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+      const swatches = Array.from(document.querySelectorAll('.swatch'));
+
+      // Palettes (background + glowing accents + musical scale)
+      const PALETTES = [
+        {
+          name: 'זוהר הצפון',
+          bg0: '#040712',
+          bg1: '#091529',
+          colors: ['#5eead4', '#38bdf8', '#a78bfa', '#f0abfc', '#99f6e4'],
+          // C major pentatonic-ish dreamy scale
+          notes: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99]
+        },
+        {
+          name: 'שקיעת מדבר',
+          bg0: '#12060b',
+          bg1: '#260d1c',
+          colors: ['#fbbf24', '#fb923c', '#fb7185', '#e879f9', '#fde68a'],
+          // F lydian dreamy
+          notes: [220.0, 246.94, 293.66, 329.63, 392.0, 440.0, 493.88, 587.33, 659.25]
+        },
+        {
+          name: 'ים עמוק',
+          bg0: '#020814',
+          bg1: '#061a33',
+          colors: ['#22d3ee', '#38bdf8', '#3b82f6', '#818cf8', '#a5f3fc'],
+          // A minor pentatonic
+          notes: [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25]
+        },
+        {
+          name: 'ניאון טוקיו',
+          bg0: '#070414',
+          bg1: '#15082e',
+          colors: ['#f472b6', '#c084fc', '#34d399', '#22d3ee', '#fb7185'],
+          // D major / synthwave vibe
+          notes: [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0]
+        }
+      ];
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let mode = 'garden';
+      let paletteIndex = 0;
+      let energy = 1.0;
+      let time = 0;
+      let hasInteracted = false;
+      let bloomCount = 0;
+
+      // Simulation entities
+      let bgStars = [];
+      let particles = [];
+      let blooms = [];
+      let ripples = [];
+      let wells = [];
+
+      // Pointer state
+      const pointer = {
+        x: 0,
+        y: 0,
+        px: 0,
+        py: 0,
+        down: false,
+        lastSpawn: 0
+      };
+
+      // Audio synthesizer (Web Audio API)
+      let audioCtx = null;
+      let masterGain = null;
+      let audioEnabled = false;
+      let lastNoteTime = 0;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) {
+            showToast('הדפדפן לא תומך בסינתיסייזר קולי');
+            return false;
+          }
+          audioCtx = new AudioContextClass();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.24;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return true;
+      }
+
+      function playNote(normY = 0.5, velocity = 0.6) {
+        if (!audioEnabled || !audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+        if (now - lastNoteTime < 0.055) return;
+        lastNoteTime = now;
+
+        const pal = PALETTES[paletteIndex];
+        const idx = Math.max(0, Math.min(pal.notes.length - 1, Math.floor((1 - normY) * pal.notes.length)));
+        const freq = pal.notes[idx];
+
+        // Soft warm dual-oscillator bell pad
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 2.002, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.min(3400, freq * 5), now);
+        filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 1.8);
+
+        const peak = 0.12 * velocity;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peak, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 2.0);
+        osc2.stop(now + 2.0);
+      }
+
+      function playChord() {
+        if (!audioEnabled || !audioCtx) return;
+        const offsets = [0.75, 0.55, 0.35, 0.18];
+        offsets.forEach((ny, i) => {
+          setTimeout(() => playNote(ny, 0.55), i * 110);
+        });
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      function applyPaletteVars() {
+        const pal = PALETTES[paletteIndex];
+        const root = document.documentElement.style;
+        root.setProperty('--bg-0', pal.bg0);
+        root.setProperty('--bg-1', pal.bg1);
+        root.setProperty('--accent', pal.colors[0]);
+        root.setProperty('--accent-2', pal.colors[2]);
+        root.setProperty('--accent-3', pal.colors[3] || pal.colors[1]);
+      }
+
+      function pickColor() {
+        const c = PALETTES[paletteIndex].colors;
+        return c[Math.floor(Math.random() * c.length)];
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        seedBgStars();
+      }
+
+      function seedBgStars() {
+        const count = Math.max(70, Math.min(180, Math.floor((width * height) / 9000)));
+        bgStars = [];
+        for (let i = 0; i < count; i++) {
+          bgStars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 1.45 + 0.35,
+            phase: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.02 + 0.008
+          });
+        }
+      }
+
+      function seedInitialParticles() {
+        particles = [];
+        const count = Math.min(110, Math.max(55, Math.floor((width * height) / 14000)));
+        for (let i = 0; i < count; i++) {
+          particles.push(createParticle(
+            Math.random() * width,
+            Math.random() * height,
+            (Math.random() - 0.5) * 0.8,
+            (Math.random() - 0.5) * 0.8
+          ));
+        }
+      }
+
+      function createParticle(x, y, vx, vy, color = null, size = null, life = null) {
+        return {
+          x,
+          y,
+          vx,
+          vy,
+          r: size ?? (Math.random() * 2.6 + 1.1),
+          color: color || pickColor(),
+          alpha: Math.random() * 0.55 + 0.4,
+          life: life,
+          maxLife: life,
+          phase: Math.random() * Math.PI * 2
+        };
+      }
+
+      function spawnBloom(x, y, count = 18, playSound = true) {
+        const color = pickColor();
+        const petals = Math.floor(Math.random() * 4) + 5;
+        blooms.push({
+          x,
+          y,
+          r: 4,
+          maxR: (Math.random() * 45 + 52) * Math.sqrt(energy),
+          petals,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.028,
+          color,
+          color2: pickColor(),
+          life: 1,
+          decay: 0.011 + Math.random() * 0.006
+        });
+
+        ripples.push({
+          x,
+          y,
+          r: 6,
+          maxR: (120 + Math.random() * 90) * Math.sqrt(energy),
+          color,
+          life: 1
+        });
+
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          const speed = (1.1 + Math.random() * 3.1) * energy;
+          particles.push(createParticle(
+            x,
+            y,
+            Math.cos(angle) * speed,
+            Math.sin(angle) * speed,
+            Math.random() > 0.35 ? color : pickColor(),
+            Math.random() * 2.8 + 1.2,
+            130 + Math.random() * 110
+          ));
+        }
+
+        // Add subtle gravity well in cosmos mode
+        if (mode === 'cosmos') {
+          wells.push({ x, y, life: 1, strength: 180 + Math.random() * 90, color });
+          if (wells.length > 5) wells.shift();
+        }
+
+        // Cap total particles for smooth 60fps
+        if (particles.length > 260) {
+          particles.splice(0, particles.length - 260);
+        }
+
+        bloomCount += 1;
+        statBlooms.textContent = bloomCount;
+        if (playSound) {
+          playNote(y / Math.max(1, height), 0.85);
+        }
+      }
+
+      function dismissWhisper() {
+        if (!hasInteracted) {
+          hasInteracted = true;
+          whisper.classList.add('hidden');
+        }
+      }
+
+      function triggerSurprise() {
+        dismissWhisper();
+        // Rotate palette & mode
+        const nextPal = (paletteIndex + 1 + Math.floor(Math.random() * (PALETTES.length - 1))) % PALETTES.length;
+        setPalette(nextPal, false);
+
+        const modes = ['garden', 'cosmos', 'aurora', 'cymatics'];
+        const otherModes = modes.filter(m => m !== mode);
+        setMode(otherModes[Math.floor(Math.random() * otherModes.length)], false);
+
+        // Choreographed constellation burst
+        const cx = width * 0.5;
+        const cy = height * 0.48;
+        const ring = 5;
+        const radius = Math.min(width, height) * 0.24;
+        for (let i = 0; i < ring; i++) {
+          const a = (Math.PI * 2 * i) / ring - Math.PI / 2;
+          const bx = cx + Math.cos(a) * radius;
+          const by = cy + Math.sin(a) * radius;
+          setTimeout(() => spawnBloom(bx, by, 18, false), i * 110);
+        }
+        setTimeout(() => spawnBloom(cx, cy, 34, false), 560);
+        playChord();
+        showToast(`${PALETTES[paletteIndex].name} · מצב ${getModeLabel(mode)}`);
+      }
+
+      function getModeLabel(m) {
+        return {
+          garden: 'גן אור',
+          cosmos: 'קוסמוס',
+          aurora: 'אורורה',
+          cymatics: 'גלים'
+        }[m] || m;
+      }
+
+      function setMode(nextMode, announce = true) {
+        mode = nextMode;
+        modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        if (mode !== 'cosmos') wells = [];
+        if (announce) showToast(`מצב: ${getModeLabel(mode)}`);
+      }
+
+      function setPalette(idx, announce = true) {
+        paletteIndex = idx;
+        swatches.forEach((s, i) => s.classList.toggle('active', i === idx));
+        applyPaletteVars();
+        if (announce) showToast(`פלטה: ${PALETTES[idx].name}`);
+      }
+
+      // Event Listeners
+      window.addEventListener('resize', resize);
+
+      canvas.addEventListener('pointerdown', (e) => {
+        dismissWhisper();
+        if (audioEnabled && audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        pointer.down = true;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.px = e.clientX;
+        pointer.py = e.clientY;
+        spawnBloom(e.clientX, e.clientY, 22, true);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        pointer.px = pointer.x;
+        pointer.py = pointer.y;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+
+        if (pointer.down) {
+          const now = performance.now();
+          if (now - pointer.lastSpawn > 36) {
+            pointer.lastSpawn = now;
+            const dx = pointer.x - pointer.px;
+            const dy = pointer.y - pointer.py;
+            particles.push(createParticle(
+              pointer.x + (Math.random() - 0.5) * 10,
+              pointer.y + (Math.random() - 0.5) * 10,
+              dx * 0.14 + (Math.random() - 0.5) * 1.1,
+              dy * 0.14 + (Math.random() - 0.5) * 1.1,
+              pickColor(),
+              Math.random() * 3 + 1.4,
+              110 + Math.random() * 80
+            ));
+            if (Math.random() < 0.25) {
+              playNote(pointer.y / Math.max(1, height), 0.38);
+            }
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        pointer.down = false;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && e.target === document.body) {
+          e.preventDefault();
+          triggerSurprise();
+        }
+      });
+
+      modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          dismissWhisper();
+          setMode(btn.dataset.mode, true);
+        });
+      });
+
+      swatches.forEach(sw => {
+        sw.addEventListener('click', () => {
+          dismissWhisper();
+          setPalette(Number(sw.dataset.palette), true);
+        });
+      });
+
+      energySlider.addEventListener('input', (e) => {
+        energy = parseFloat(e.target.value);
+      });
+
+      btnSurprise.addEventListener('click', triggerSurprise);
+
+      btnAudio.addEventListener('click', () => {
+        dismissWhisper();
+        if (!audioEnabled) {
+          if (initAudio()) {
+            audioEnabled = true;
+            btnAudio.classList.add('active');
+            iconAudioOff.style.display = 'none';
+            iconAudioOn.style.display = 'block';
+            playChord();
+            showToast('צליל פעיל 🎵');
+          }
+        } else {
+          audioEnabled = false;
+          btnAudio.classList.remove('active');
+          iconAudioOff.style.display = 'block';
+          iconAudioOn.style.display = 'none';
+          showToast('צליל מושתק');
+        }
+      });
+
+      btnSave.addEventListener('click', () => {
+        try {
+          const link = document.createElement('a');
+          link.download = `aether-garden-${Date.now()}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('היצירה נשמרה כתמונה ✨');
+        } catch (err) {
+          showToast('לא ניתן לשמור תמונה במכשיר זה');
+        }
+      });
+
+      btnClear.addEventListener('click', () => {
+        blooms = [];
+        ripples = [];
+        wells = [];
+        seedInitialParticles();
+        bloomCount = 0;
+        statBlooms.textContent = '0';
+        showToast('הקנבס אופס מחדש');
+      });
+
+      // Drawing Helpers
+      function drawBackground() {
+        const pal = PALETTES[paletteIndex];
+        // Motion trail alpha varies slightly by mode
+        const trail = mode === 'aurora' ? 0.14 : (mode === 'cymatics' ? 0.18 : 0.22);
+        ctx.fillStyle = hexToRgba(pal.bg0, trail);
+        ctx.fillRect(0, 0, width, height);
+
+        // Soft ambient glow in center
+        const grad = ctx.createRadialGradient(
+          width * 0.5, height * 0.45, 0,
+          width * 0.5, height * 0.45, Math.max(width, height) * 0.62
+        );
+        grad.addColorStop(0, hexToRgba(pal.colors[0], 0.032));
+        grad.addColorStop(0.55, hexToRgba(pal.colors[2], 0.02));
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      function drawBgStars() {
+        for (let i = 0; i < bgStars.length; i++) {
+          const s = bgStars[i];
+          s.phase += s.speed;
+          const a = 0.28 + Math.sin(s.phase) * 0.22;
+          ctx.fillStyle = `rgba(241, 245, 249, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawAurora() {
+        const pal = PALETTES[paletteIndex];
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let band = 0; band < 3; band++) {
+          ctx.beginPath();
+          const baseY = height * (0.28 + band * 0.16);
+          const amp = (48 + band * 26) * energy;
+          ctx.moveTo(0, height);
+          for (let x = 0; x <= width; x += 28) {
+            const wave =
+              Math.sin(x * 0.0042 + time * (0.7 + band * 0.22) + band * 1.4) * amp +
+              Math.cos(x * 0.0085 - time * 0.45 + band) * (amp * 0.42);
+            ctx.lineTo(x, baseY + wave);
+          }
+          ctx.lineTo(width, height);
+          ctx.closePath();
+
+          const g = ctx.createLinearGradient(0, baseY - amp, 0, baseY + amp * 2.8);
+          g.addColorStop(0, hexToRgba(pal.colors[band % pal.colors.length], 0.14));
+          g.addColorStop(0.5, hexToRgba(pal.colors[(band + 1) % pal.colors.length], 0.06));
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCymatics() {
+        const pal = PALETTES[paletteIndex];
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const maxR = Math.min(width, height) * 0.42;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let ring = 0; ring < 4; ring++) {
+          const baseR = maxR * (0.28 + ring * 0.22);
+          const lobes = 5 + ring * 2;
+          ctx.beginPath();
+          const steps = 140;
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const mod = Math.sin(a * lobes + time * (1.1 + ring * 0.3) * energy) * (14 + ring * 5);
+            const wobble = Math.cos(a * (lobes - 2) - time * 0.8) * 6;
+            const r = baseR + mod + wobble;
+            const px = cx + Math.cos(a) * r;
+            const py = cy + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = hexToRgba(pal.colors[ring % pal.colors.length], 0.22);
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawWells() {
+        for (let i = wells.length - 1; i >= 0; i--) {
+          const w = wells[i];
+          w.life -= 0.0022;
+          if (w.life <= 0) {
+            wells.splice(i, 1);
+            continue;
+          }
+          const grad = ctx.createRadialGradient(w.x, w.y, 0, w.x, w.y, 68 * w.life);
+          grad.addColorStop(0, hexToRgba(w.color, 0.34 * w.life));
+          grad.addColorStop(0.5, hexToRgba(w.color, 0.09 * w.life));
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, 68 * w.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function updateAndDrawParticles() {
+        const len = particles.length;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = len - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.phase += 0.04;
+
+          if (mode === 'garden') {
+            p.vx += Math.sin(time * 0.6 + p.y * 0.006) * 0.014 * energy;
+            p.vy += Math.cos(time * 0.5 + p.x * 0.006) * 0.014 * energy - 0.008;
+          } else if (mode === 'cosmos') {
+            const cx = width * 0.5;
+            const cy = height * 0.5;
+            const dx = cx - p.x;
+            const dy = cy - p.y;
+            const dist = Math.hypot(dx, dy) + 30;
+            // Gentle orbital swirl
+            p.vx += (dx / dist) * 0.04 * energy - (dy / dist) * 0.025 * energy;
+            p.vy += (dy / dist) * 0.04 * energy + (dx / dist) * 0.025 * energy;
+
+            for (let j = 0; j < wells.length; j++) {
+              const w = wells[j];
+              const wx = w.x - p.x;
+              const wy = w.y - p.y;
+              const wd = Math.hypot(wx, wy) + 18;
+              const f = (w.strength * 0.0012 * w.life * energy) / (wd * 0.06);
+              p.vx += (wx / wd) * f;
+              p.vy += (wy / wd) * f;
+            }
+          } else if (mode === 'aurora') {
+            p.vx += 0.028 * energy;
+            p.vy += Math.sin(p.x * 0.008 + time) * 0.03 * energy;
+          } else if (mode === 'cymatics') {
+            const cx = width * 0.5;
+            const cy = height * 0.5;
+            const dx = p.x - cx;
+            const dy = p.y - cy;
+            const dist = Math.hypot(dx, dy) + 1;
+            const target = Math.min(width, height) * 0.28 + Math.sin(time * 1.5 + p.phase) * 45;
+            const pull = (target - dist) * 0.0005 * energy;
+            p.vx += (dx / dist) * pull - (dy / dist) * 0.03 * energy;
+            p.vy += (dy / dist) * pull + (dx / dist) * 0.03 * energy;
+          }
+
+          // Subtle cursor attraction when hovering
+          if (pointer.x > 0 && pointer.y > 0) {
+            const mdx = pointer.x - p.x;
+            const mdy = pointer.y - p.y;
+            const md = Math.hypot(mdx, mdy);
+            if (md < 180 && md > 8) {
+              const str = pointer.down ? 0.12 : 0.018;
+              p.vx += (mdx / md) * str * energy;
+              p.vy += (mdy / md) * str * energy;
+            }
+          }
+
+          p.vx *= 0.985;
+          p.vy *= 0.985;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          // Wrap edges for persistent particles
+          if (p.life === null) {
+            if (p.x < -20) p.x = width + 20;
+            if (p.x > width + 20) p.x = -20;
+            if (p.y < -20) p.y = height + 20;
+            if (p.y > height + 20) p.y = -20;
+          } else {
+            p.life -= 1;
+            if (p.life <= 0) {
+              particles.splice(i, 1);
+              continue;
+            }
+          }
+
+          const lifeRatio = p.life === null ? 1 : p.life / p.maxLife;
+          const alpha = p.alpha * lifeRatio * (0.78 + Math.sin(p.phase) * 0.22);
+
+          // Glow halo
+          ctx.fillStyle = hexToRgba(p.color, alpha * 0.34);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 3.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Core star
+          ctx.fillStyle = hexToRgba('#ffffff', alpha * 0.9);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Constellation lines between nearby particles
+        const linkDist = mode === 'cosmos' ? 128 : 108;
+        const cap = Math.min(particles.length, 95);
+        ctx.lineWidth = 0.75;
+        for (let i = 0; i < cap; i++) {
+          const a = particles[i];
+          for (let j = i + 1; j < cap; j++) {
+            const b = particles[j];
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < linkDist * linkDist) {
+              const d = Math.sqrt(d2);
+              const lineAlpha = (1 - d / linkDist) * 0.2;
+              ctx.strokeStyle = hexToRgba(a.color, lineAlpha);
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function updateAndDrawBlooms() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = blooms.length - 1; i >= 0; i--) {
+          const b = blooms[i];
+          b.life -= b.decay;
+          if (b.life <= 0) {
+            blooms.splice(i, 1);
+            continue;
+          }
+          const progress = 1 - b.life;
+          b.r = 4 + b.maxR * (1 - Math.pow(1 - progress, 3));
+          b.rot += b.rotSpeed;
+
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
+          for (let p = 0; p < b.petals; p++) {
+            const angle = (Math.PI * 2 * p) / b.petals;
+            ctx.save();
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.ellipse(b.r * 0.48, 0, b.r * 0.48, b.r * 0.16, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = hexToRgba(p % 2 === 0 ? b.color : b.color2, b.life * 0.55);
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.life -= 0.015;
+          if (r.life <= 0) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const progress = 1 - r.life;
+          const radius = r.maxR * (1 - Math.pow(1 - progress, 2.4));
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = hexToRgba(r.color, r.life * 0.45);
+          ctx.lineWidth = 1.6 * r.life;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+      }
+
+      let frameCounter = 0;
+      function loop() {
+        time += 0.016 * energy;
+        drawBackground();
+        drawBgStars();
+
+        if (mode === 'aurora') drawAurora();
+        if (mode === 'cymatics') drawCymatics();
+        if (mode === 'cosmos') drawWells();
+
+        updateAndDrawBlooms();
+        updateAndDrawParticles();
+
+        frameCounter++;
+        if (frameCounter % 12 === 0) {
+          statNodes.textContent = particles.length;
+        }
+        requestAnimationFrame(loop);
+      }
+
+      // Initialize
+      applyPaletteVars();
+      resize();
+      // Paint clean solid initial background
+      ctx.fillStyle = PALETTES[paletteIndex].bg0;
+      ctx.fillRect(0, 0, width, height);
+      seedInitialParticles();
+      statNodes.textContent = particles.length;
+
+      // Gentle welcome bloom so the screen feels alive immediately
+      setTimeout(() => {
+        spawnBloom(width * 0.5, height * 0.46, 20, false);
+      }, 350);
+
+      loop();
+    })();
+  </script>
+</body>
+</html>
