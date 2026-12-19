@@ -1,36 +1,50 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Satisfaction Things</title>
+<meta name="description" content="14 small interactive visuals to touch, drag and watch.">
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 20% 0,#1d1b3a,#07070f 60%) fixed;color:#eee;font:16px system-ui,sans-serif;padding:48px 20px}
-header{text-align:center;margin-bottom:40px}
-h1{margin:0;font-size:clamp(32px,6vw,56px);background:linear-gradient(90deg,#8cf,#c8f,#f8a);-webkit-background-clip:text;color:transparent}
-p{color:#889;margin:8px 0 0}
-main{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
-.card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:130px;padding:16px;border-radius:16px;text-decoration:none;color:#fff;overflow:hidden;
-background:linear-gradient(135deg,hsl(var(--h) 70% 25%/.8),hsl(calc(var(--h) + 40) 70% 12%/.9));border:1px solid hsl(var(--h) 70% 55%/.3);transition:transform .2s,box-shadow .2s}
-.card:hover{transform:translateY(-4px);box-shadow:0 10px 30px hsl(var(--h) 80% 50%/.35)}
-.n{position:absolute;top:10px;right:14px;font-size:38px;font-weight:700;opacity:.15}
-.t{font-size:18px;font-weight:600}
+:root{--ink:#14151A;--fog:#E4E8EC}
+body{margin:0;background:var(--fog);color:var(--ink);font:17px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;padding:clamp(20px,4vw,56px)}
+header{max-width:1200px;margin:0 auto clamp(28px,5vw,64px)}
+h1{margin:0;font:800 clamp(48px,12vw,150px)/.88 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.05em}
+header p{max-width:34ch;margin:36px 0 0;font-size:19px}
+main{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-auto-flow:dense;gap:14px}
+.card{position:relative;display:flex;align-items:flex-end;min-height:220px;padding:20px;border-radius:22px;background:var(--bg);color:var(--fg);text-decoration:none;overflow:hidden;isolation:isolate;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.card.w2{grid-column:span 2}
+.card:hover,.card:focus-visible{transform:scale(.975)}
+.card:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.t{position:relative;z-index:2;font-weight:700;font-size:clamp(22px,2.4vw,30px);line-height:1.05;letter-spacing:-.03em;transition:color .2s}
+iframe{position:absolute;inset:0;width:333%;height:333%;border:0;transform:scale(.3);transform-origin:0 0;opacity:0;pointer-events:none;z-index:1;transition:opacity .3s;background:#000}
+.card.live iframe{opacity:1}
+.card.live .t{color:#fff;mix-blend-mode:difference}
+footer{max-width:1200px;margin:48px auto 0;font-size:14px;opacity:.6}
+@media(max-width:560px){.card.w2{grid-column:auto}.card{min-height:140px}}
+@media(prefers-reduced-motion:reduce){.card,iframe{transition:none}}
 </style><script async src="https://www.googletagmanager.com/gtag/js?id=G-5Z6N7CP6YD"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-5Z6N7CP6YD");</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest(".card");if(a)gtag("event","open_visual",{visual_name:a.querySelector(".t").textContent,visual_path:a.getAttribute("href")})})</script>
 </head>
-<body><header><h1>Satisfaction Things</h1><p>14 interactive visuals</p></header>
+<body><header><h1>satisfaction<br>things</h1><p>14 small visuals made to be touched. Point at a tile to preview it, open it to play.</p></header>
 <main>
-<a class="card" href="neurons/" style="--h:0"><span class="n">01</span><span class="t">Neural Growth Network</span></a>
-<a class="card" href="prism/" style="--h:47"><span class="n">02</span><span class="t">Prism Kinetic Field</span></a>
-<a class="card" href="waves/" style="--h:94"><span class="n">03</span><span class="t">Cool Wave</span></a>
-<a class="card" href="fireworks/" style="--h:141"><span class="n">04</span><span class="t">Fireworks</span></a>
-<a class="card" href="gravity/" style="--h:188"><span class="n">05</span><span class="t">Gravity Playground</span></a>
-<a class="card" href="ink/" style="--h:235"><span class="n">06</span><span class="t">Ink Currents</span></a>
-<a class="card" href="kaleidoscope/" style="--h:282"><span class="n">07</span><span class="t">Kaleidoscope Mirror</span></a>
-<a class="card" href="blackhole/" style="--h:329"><span class="n">08</span><span class="t">Black Hole</span></a>
-<a class="card" href="mandala/" style="--h:16"><span class="n">09</span><span class="t">Mandala</span></a>
-<a class="card" href="magnet/" style="--h:63"><span class="n">10</span><span class="t">Magnetic Star</span></a>
-<a class="card" href="particles/" style="--h:110"><span class="n">11</span><span class="t">Particles</span></a>
-<a class="card" href="signals/" style="--h:157"><span class="n">12</span><span class="t">Signal Garden</span></a>
-<a class="card" href="sound/" style="--h:204"><span class="n">13</span><span class="t">Sound</span></a>
-<a class="card" href="water/" style="--h:251"><span class="n">14</span><span class="t">Water</span></a>
-</main></body></html>
+<a class="card w2" href="neurons/" style="--bg:#2B3FFF;--fg:#fff"><iframe data-src="neurons/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Neural Growth Network</span></a>
+<a class="card " href="prism/" style="--bg:#C9B8FF;--fg:#14151A"><iframe data-src="prism/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Prism Kinetic Field</span></a>
+<a class="card " href="waves/" style="--bg:#A8E6CF;--fg:#14151A"><iframe data-src="waves/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Cool Wave</span></a>
+<a class="card " href="fireworks/" style="--bg:#FFE27A;--fg:#14151A"><iframe data-src="fireworks/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Fireworks</span></a>
+<a class="card " href="gravity/" style="--bg:#FF8F7A;--fg:#14151A"><iframe data-src="gravity/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Gravity Playground</span></a>
+<a class="card w2" href="ink/" style="--bg:#14151A;--fg:#fff"><iframe data-src="ink/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Ink Currents</span></a>
+<a class="card " href="kaleidoscope/" style="--bg:#9FD3FF;--fg:#14151A"><iframe data-src="kaleidoscope/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Kaleidoscope Mirror</span></a>
+<a class="card " href="blackhole/" style="--bg:#2B3FFF;--fg:#fff"><iframe data-src="blackhole/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Black Hole</span></a>
+<a class="card w2" href="mandala/" style="--bg:#C9B8FF;--fg:#14151A"><iframe data-src="mandala/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Mandala</span></a>
+<a class="card " href="magnet/" style="--bg:#A8E6CF;--fg:#14151A"><iframe data-src="magnet/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Magnetic Star</span></a>
+<a class="card " href="particles/" style="--bg:#FFE27A;--fg:#14151A"><iframe data-src="particles/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Particles</span></a>
+<a class="card " href="signals/" style="--bg:#FF8F7A;--fg:#14151A"><iframe data-src="signals/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Signal Garden</span></a>
+<a class="card " href="sound/" style="--bg:#14151A;--fg:#fff"><iframe data-src="sound/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Sound</span></a>
+<a class="card " href="water/" style="--bg:#9FD3FF;--fg:#14151A"><iframe data-src="water/" title="" tabindex="-1" aria-hidden="true"></iframe><span class="t">Water</span></a>
+</main><footer>Best on a big screen with a mouse.</footer>
+<script>
+document.querySelectorAll(".card").forEach(function(c){var f=c.querySelector("iframe"),t;
+function on(){t=setTimeout(function(){if(!f.src)f.src=f.dataset.src;c.classList.add("live")},120)}
+function off(){clearTimeout(t);c.classList.remove("live");f.removeAttribute("src")}
+if(matchMedia("(hover:hover)").matches){c.addEventListener("mouseenter",on);c.addEventListener("mouseleave",off);c.addEventListener("focus",on);c.addEventListener("blur",off)}});
+</script></body></html>
