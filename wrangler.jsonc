@@ -1,0 +1,3 @@
+{ "name": "satisfaction-things", "compatibility_date": "2026-12-19",
+  "assets": { "directory": "./" },
+  "routes": [{ "pattern": "satisfaction.giamat13.com", "custom_domain": true }] }
