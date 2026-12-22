@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חלקיקים שמתעצבים</title>
+<meta name="description" content="Thousands of particles gather into a Hebrew word or a shape. Move the mouse to push them, click to blast them apart, and switch on optional synth sounds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* A dark studio room: warm paper type, one ember accent, a serif title over a
+   grotesque body. The canvas fills the room; every control sits in one dock. */
+:root {
+  --ink: #07070c;
+  --panel: rgba(18, 18, 27, .72);
+  --line: rgba(244, 239, 230, .14);
+  --text: #f4efe6;
+  --muted: #9b9485;
+  --accent: #ffb347;
+  --display: "Frank Ruhl Libre", "David", "Times New Roman", serif;
+  --body: "Heebo", "Segoe UI", Arial, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font-family: var(--body); }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+.masthead { position: fixed; top: 22px; inset-inline-start: 24px; max-width: min(44vw, 440px); pointer-events: none; }
+.masthead h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(30px, 4vw, 48px); line-height: 1.05; text-wrap: balance; }
+.masthead h1 span { color: var(--accent); }
+.masthead .tagline { margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
+.masthead .meter { margin: 14px 0 0; color: var(--text); opacity: .7; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.sound { position: fixed; top: 22px; inset-inline-end: 24px; }
+
+.dock { position: fixed; bottom: 20px; inset-inline-start: 20px; width: min(580px, calc(100vw - 40px)); box-sizing: border-box; display: grid; gap: 12px; padding: 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.entry { display: flex; gap: 8px; }
+.entry input { flex: 1; min-width: 0; font: 500 17px/1.2 var(--body); color: var(--text); background: rgba(244, 239, 230, .05); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; }
+.entry input::placeholder { color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.label { margin-inline-end: 4px; color: var(--muted); font-size: 13px; }
+
+.btn { font: 500 15px/1 var(--body); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; cursor: pointer; white-space: nowrap; transition: background-color .2s, color .2s, border-color .2s; }
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--text); color: var(--ink); border-color: var(--text); }
+.btn.solid { background: var(--accent); color: var(--ink); border-color: var(--accent); font-weight: 700; }
+.btn:disabled { opacity: .4; cursor: default; }
+input:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  .masthead { top: 16px; inset-inline-start: 16px; max-width: calc(100vw - 150px); }
+  .masthead .tagline { display: none; }
+  .sound { top: 16px; inset-inline-end: 16px; }
+  .dock { bottom: 16px; inset-inline-start: 16px; width: calc(100vw - 32px); }
+}
+</style>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5Z6N7CP6YD"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-5Z6N7CP6YD");</script>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="masthead">
+  <h1>חלקיקים <span>שמתעצבים</span></h1>
+  <p class="tagline">הזינו מילה או בחרו צורה. החלקיקים מתכנסים אליה, בורחים מהעכבר ומתפוצצים בלחיצה.</p>
+  <p class="meter" id="meter"></p>
+</header>
+
+<button class="btn sound" id="sound" type="button" aria-pressed="false">צליל: כבוי</button>
+
+<section class="dock" aria-label="פקדים">
+  <form class="entry" id="form" autocomplete="off">
+    <input id="word" type="text" maxlength="60" placeholder="מילה או משפט, למשל: אהבה" aria-label="טקסט לעיצוב">
+    <button class="btn solid" type="submit">צרו</button>
+  </form>
+  <div class="row" role="group" aria-label="צורות">
+    <span class="label">צורה</span>
+    <button class="btn" type="button" data-shape="heart" aria-pressed="false">לב</button>
+    <button class="btn" type="button" data-shape="sphere" aria-pressed="false">כדור</button>
+    <button class="btn" type="button" data-shape="galaxy" aria-pressed="false">גלקסיה</button>
+    <button class="btn" type="button" data-shape="ring" aria-pressed="false">שבתאי</button>
+    <button class="btn" type="button" data-shape="wave" aria-pressed="false">גלים</button>
+  </div>
+  <div class="row" role="group" aria-label="צבעים">
+    <span class="label">צבעים</span>
+    <button class="btn" type="button" data-pal="ember" aria-pressed="false">אש</button>
+    <button class="btn" type="button" data-pal="tide" aria-pressed="false">ים</button>
+    <button class="btn" type="button" data-pal="dusk" aria-pressed="false">דמדומים</button>
+  </div>
+</section>
+
+<script>
+(() => {
+  'use strict';
+
+  const TEXT_FONT = 'Heebo, "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif';
+  const NB = 32;                  // colour buckets: particles that share a colour are drawn as one batch
+  const SPRING = 0.04;            // pull toward each particle's target
+  const DAMP = 0.87;              // share of velocity kept per frame
+  const FOCAL = 1100;             // perspective distance for the rotating shapes
+  const REPEL_R = 120;            // mouse push radius, px
+  const BLAST_R = 360;            // click blast radius, px
+  const SHAPE_ORDER = ['heart', 'sphere', 'galaxy', 'ring', 'wave'];
+  const SHAPE_NOTE = { text: 1, heart: 0, sphere: 2, galaxy: 4, ring: 5, wave: 7 };
+  const PENTA = [0, 2, 4, 7, 9];
+  const PALETTES = {
+    ember: ['#fff1c1', '#ffb347', '#ff6b35', '#c1121f'],
+    tide: ['#e6fff9', '#6ee7d4', '#17a2b8', '#1d5c8a'],
+    dusk: ['#ffd6e7', '#f5a3c7', '#9d7cd8', '#5b3a8e']
+  };
+  const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const off = document.createElement('canvas');
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  const input = document.getElementById('word');
+  const form = document.getElementById('form');
+  const soundBtn = document.getElementById('sound');
+  const meter = document.getElementById('meter');
+
+  let W = 0, H = 0, DPR = 1, cx = 0, cy = 0, N = 0;
+  let PX, PY, PZ, VX, VY, VZ, TX, TY, TZ, SX, SY, SC, SZ, U, V, BK;
+  let buckets = [];
+  let bucketColors = [];
+  let dynamic = null;             // per-frame target update, used by the waves
+  let spinning = false;           // does the current shape turn?
+  let spin = 0, spinVel = 0;
+  let current = 'text';
+  let currentText = 'שלום';
+  const mouse = { x: -99999, y: -99999 };
+  let audio = null, soundOn = false;
+  let frames = 0, fpsStamp = performance.now(), fps = 0;
+
+  /* ---------- colour ---------- */
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function buildColors(stops) {
+    const s = stops.map(hexToRgb);
+    const out = [];
+    for (let b = 0; b < NB; b++) {
+      const t = (b / (NB - 1)) * (s.length - 1);
+      const i = Math.min(s.length - 2, Math.floor(t));
+      const f = t - i;
+      const a = s[i], c = s[i + 1];
+      const r = Math.round(a[0] + (c[0] - a[0]) * f);
+      const g = Math.round(a[1] + (c[1] - a[1]) * f);
+      const bl = Math.round(a[2] + (c[2] - a[2]) * f);
+      out.push(`rgb(${r}, ${g}, ${bl})`);
+    }
+    return out;
+  }
+
+  function setPalette(key) {
+    bucketColors = buildColors(PALETTES[key]);
+    document.querySelectorAll('[data-pal]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.pal === key));
+    });
+  }
+
+  /* ---------- canvas and particles ---------- */
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    off.width = W;
+    off.height = H;
+    cx = W / 2;
+    cy = H / 2;
+  }
+
+  function allocate() {
+    N = Math.round(Math.min(6500, Math.max(1500, (W * H) / 210)));
+    PX = new Float32Array(N); PY = new Float32Array(N); PZ = new Float32Array(N);
+    VX = new Float32Array(N); VY = new Float32Array(N); VZ = new Float32Array(N);
+    TX = new Float32Array(N); TY = new Float32Array(N); TZ = new Float32Array(N);
+    SX = new Float32Array(N); SY = new Float32Array(N); SC = new Float32Array(N); SZ = new Float32Array(N);
+    U = new Float32Array(N); V = new Float32Array(N);
+    BK = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      PX[i] = (Math.random() - 0.5) * W * 1.2;
+      PY[i] = (Math.random() - 0.5) * H * 1.2;
+      PZ[i] = (Math.random() - 0.5) * 400;
+      TX[i] = PX[i]; TY[i] = PY[i]; TZ[i] = PZ[i];
+      SX[i] = cx + PX[i]; SY[i] = cy + PY[i]; SC[i] = 1;
+      SZ[i] = 1.1 + Math.random() * 1.7;
+      U[i] = Math.random() * 2 - 1;
+      V[i] = Math.random() * 2 - 1;
+      BK[i] = Math.floor(Math.random() * NB);
+    }
+    buckets = Array.from({ length: NB }, () => []);
+    for (let i = 0; i < N; i++) buckets[BK[i]].push(i);
+  }
+
+  /* ---------- words ---------- */
+
+  function wrapLines(str, maxW) {
+    const words = str.split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const next = cur ? cur + ' ' + w : w;
+      if (!cur || octx.measureText(next).width <= maxW) cur = next;
+      else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function layoutText(str) {
+    const maxW = W * 0.86, maxH = H * 0.6;
+    let best = { lines: [], size: 14, lh: 16 };
+    for (let size = Math.min(H * 0.27, 210); size >= 14; size -= 3) {
+      octx.font = `700 ${size}px ${TEXT_FONT}`;
+      const lines = wrapLines(str, maxW);
+      const lh = size * 1.12;
+      const widest = lines.reduce((m, l) => Math.max(m, octx.measureText(l).width), 0);
+      best = { lines, size, lh };
+      if (lines.length * lh <= maxH && widest <= maxW) break;
+    }
+    return best;
+  }
+
+  // Draws the words on a scratch canvas and returns the opaque pixels as flat x, y pairs.
+  function sampleText(str) {
+    const L = layoutText(str);
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.clearRect(0, 0, W, H);
+    octx.fillStyle = '#fff';
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    octx.font = `700 ${L.size}px ${TEXT_FONT}`;
+    const y0 = H / 2 - ((L.lines.length - 1) * L.lh) / 2;
+    L.lines.forEach((line, i) => octx.fillText(line, W / 2, y0 + i * L.lh));
+    const px = octx.getImageData(0, 0, W, H).data;
+    const pts = [];
+    for (let y = 0; y < H; y += 2) {
+      for (let x = 0; x < W; x += 2) {
+        if (px[(y * W + x) * 4 + 3] > 128) pts.push(x, y);
+      }
+    }
+    return pts;
+  }
+
+  function setText(str) {
+    currentText = str;
+    dynamic = null;
+    const pts = sampleText(str);
+    const cnt = pts.length / 2;
+    if (cnt === 0) {
+      setHeart();
+    } else {
+      const order = new Uint32Array(cnt);
+      for (let k = 0; k < cnt; k++) order[k] = k;
+      const use = Math.min(cnt, N);
+      for (let k = 0; k < use; k++) {          // partial shuffle: each picked point is used once
+        const r = k + Math.floor(Math.random() * (cnt - k));
+        const tmp = order[k]; order[k] = order[r]; order[r] = tmp;
+      }
+      for (let i = 0; i < N; i++) {
+        const p = i < use ? order[i] : order[Math.floor(Math.random() * use)];
+        TX[i] = pts[2 * p] - W / 2 + (Math.random() - 0.5);
+        TY[i] = pts[2 * p + 1] - H / 2 + (Math.random() - 0.5);
+        TZ[i] = 0;
+      }
+      spinning = false;
+    }
+    markShape('text');
+  }
+
+  /* ---------- shapes ---------- */
+
+  function setHeart() {
+    const s = (Math.min(W, H) * 0.36) / 1.3;
+    for (let i = 0; i < N; i++) {
+      let x = 0, y = 0;
+      for (let g = 0; g < 80; g++) {           // rejection sampling inside the heart curve
+        x = (Math.random() * 2 - 1) * 1.3;
+        y = -1.2 + Math.random() * 2.6;
+        const a = x * x + y * y - 1;
+        if (a * a * a - x * x * y * y * y <= 0) break;
+      }
+      TX[i] = x * s;
+      TY[i] = (0.12 - y) * s;
+      TZ[i] = 0;
+    }
+    spinning = false;
+  }
+
+  function setSphere() {
+    const R = Math.min(W, H) * 0.36;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const turn = Math.random() * Math.PI * 2;
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (2 * i) / (N - 1);
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = golden * i + turn;
+      TX[i] = Math.cos(th) * r * R;
+      TY[i] = y * R;
+      TZ[i] = Math.sin(th) * r * R;
+    }
+    spinning = true;
+  }
+
+  function setGalaxy() {
+    const R = Math.min(W, H) * 0.38;
+    for (let i = 0; i < N; i++) {
+      const arm = i % 3;
+      const r = Math.pow(Math.random(), 1.7) * R;
+      const th = (r / R) * 3.4 + arm * ((2 * Math.PI) / 3) + (Math.random() - 0.5) * 0.5;
+      TX[i] = Math.cos(th) * r;
+      TY[i] = Math.sin(th) * r;
+      TZ[i] = (Math.random() - 0.5) * R * 0.12 * (1 - 0.6 * (r / R));
+    }
+    spinning = true;
+  }
+
+  function setRing() {
+    const R = Math.min(W, H) * 0.3;
+    const tilt = 0.45, ct = Math.cos(tilt), st = Math.sin(tilt);
+    for (let i = 0; i < N; i++) {
+      let x, y, z;
+      if (Math.random() < 0.25) {              // the planet
+        const u = Math.random() * 2 - 1;
+        const th = Math.random() * Math.PI * 2;
+        const rr = Math.sqrt(1 - u * u) * R * 0.5;
+        x = Math.cos(th) * rr; y = u * R * 0.5; z = Math.sin(th) * rr;
+      } else {                                 // the rings
+        const a = Math.random() * Math.PI * 2;
+        const r = R * (1 + Math.random() * 0.6);
+        x = Math.cos(a) * r; z = Math.sin(a) * r; y = (Math.random() - 0.5) * R * 0.03;
+      }
+      TX[i] = x;
+      TY[i] = y * ct - z * st;                 // tilt the whole ring around the x axis
+      TZ[i] = y * st + z * ct;
+    }
+    spinning = true;
+  }
+
+  function setWave() {
+    const aw = Math.min(W * 0.36, H * 0.75);
+    const ad = Math.min(W, H) * 0.26;
+    const amp = Math.min(W, H) * 0.07;
+    dynamic = (t) => {
+      const tt = calm ? 0 : t;
+      for (let i = 0; i < N; i++) {
+        const u = U[i], v = V[i];
+        TX[i] = u * aw;
+        TZ[i] = v * ad;
+        TY[i] = (Math.sin(u * 5 + tt * 1.6) + Math.cos(v * 4 - tt * 1.1)) * amp * 0.5;
+      }
+    };
+    dynamic(0);
+    spinning = true;
+  }
+
+  const SHAPES = { heart: setHeart, sphere: setSphere, galaxy: setGalaxy, ring: setRing, wave: setWave };
+
+  function markShape(key) {
+    current = key;
+    document.querySelectorAll('[data-shape]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.shape === key));
+    });
+  }
+
+  function applyShape(key) {
+    dynamic = null;
+    SHAPES[key]();
+    markShape(key);
+  }
+
+  function showShape(key) {
+    applyShape(key);
+    ping(SHAPE_NOTE[key]);
+  }
+
+  /* ---------- sound (optional, Web Audio) ---------- */
+
+  function tone(freq, when, dur, type, peak) {
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(peak, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g);
+    g.connect(audio.destination);
+    o.start(when);
+    o.stop(when + dur + 0.05);
+  }
+
+  function ping(note) {
+    if (!soundOn || !audio) return;
+    const oct = Math.floor(note / PENTA.length);
+    const semis = PENTA[note % PENTA.length] + 12 * oct;
+    const f = 261.63 * Math.pow(2, semis / 12);
+    const t = audio.currentTime;
+    tone(f, t, 1.1, 'sine', 0.08);
+    tone(f * 2, t, 0.6, 'sine', 0.015);
+  }
+
+  function boom() {
+    if (!soundOn || !audio) return;
+    const t = audio.currentTime;
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(260, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.5);
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    o.connect(g);
+    g.connect(audio.destination);
+    o.start(t);
+    o.stop(t + 0.6);
+  }
+
+  /* ---------- interaction ---------- */
+
+  function blast(x, y) {
+    for (let i = 0; i < N; i++) {
+      const dx = SX[i] - x, dy = SY[i] - y;
+      const d = Math.sqrt(dx * dx + dy * dy) + 0.5;
+      if (d < BLAST_R) {
+        const f = ((BLAST_R - d) / BLAST_R) * 20;
+        VX[i] += (dx / d) * f;
+        VY[i] += (dy / d) * f;
+        VZ[i] += (Math.random() - 0.5) * f;
+      }
+    }
+    spinVel += 0.07;
+    boom();
+  }
+
+  canvas.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  canvas.addEventListener('pointerleave', () => { mouse.x = -99999; mouse.y = -99999; });
+  canvas.addEventListener('pointerdown', (e) => blast(e.clientX, e.clientY));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    setText(input.value.trim().slice(0, 60) || 'שלום');
+    ping(SHAPE_NOTE.text);
+  });
+
+  document.querySelectorAll('[data-shape]').forEach((b) => {
+    b.addEventListener('click', () => showShape(b.dataset.shape));
+  });
+  document.querySelectorAll('[data-pal]').forEach((b) => {
+    b.addEventListener('click', () => setPalette(b.dataset.pal));
+  });
+
+  soundBtn.addEventListener('click', () => {
+    if (!AudioCtx) return;
+    if (!audio) audio = new AudioCtx();
+    soundOn = !soundOn;
+    if (soundOn && audio.state === 'suspended') audio.resume();
+    soundBtn.setAttribute('aria-pressed', String(soundOn));
+    soundBtn.textContent = soundOn ? 'צליל: פעיל' : 'צליל: כבוי';
+    if (soundOn) ping(0);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space') return;
+    if (e.target !== document.body && e.target !== canvas) return;
+    e.preventDefault();
+    const idx = SHAPE_ORDER.indexOf(current);
+    showShape(SHAPE_ORDER[(idx + 1) % SHAPE_ORDER.length]);
+  });
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resize();
+      if (current === 'text') setText(currentText);
+      else applyShape(current);
+    }, 150);
+  });
+
+  /* ---------- frame loop ---------- */
+
+  function frame(now) {
+    const t = now / 1000;
+
+    const spinGoal = spinning && !calm ? 0.0055 : 0;
+    spinVel += (spinGoal - spinVel) * 0.02;
+    spin += spinVel;
+    if (spinGoal === 0) {                      // settle onto a whole turn so flat words stay readable
+      const snap = Math.round(spin / (2 * Math.PI)) * 2 * Math.PI;
+      spin += (snap - spin) * 0.04;
+    }
+    const cs = Math.cos(spin), ss = Math.sin(spin);
+
+    if (dynamic) dynamic(t);
+
+    const mx = mouse.x, my = mouse.y;
+    const pointer = mx > -9000;
+    const repel2 = REPEL_R * REPEL_R;
+
+    for (let i = 0; i < N; i++) {
+      let vx = (VX[i] + (TX[i] - PX[i]) * SPRING) * DAMP;
+      let vy = (VY[i] + (TY[i] - PY[i]) * SPRING) * DAMP;
+      let vz = (VZ[i] + (TZ[i] - PZ[i]) * SPRING) * DAMP;
+      if (pointer) {
+        const dx = SX[i] - mx, dy = SY[i] - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < repel2) {
+          const d = Math.sqrt(d2) + 0.01;
+          const f = ((REPEL_R - d) / REPEL_R) * 1.4;
+          vx += (dx / d) * f;
+          vy += (dy / d) * f;
+        }
+      }
+      VX[i] = vx; VY[i] = vy; VZ[i] = vz;
+      PX[i] += vx; PY[i] += vy; PZ[i] += vz;
+      const x = PX[i], y = PY[i], z = PZ[i];
+      const x1 = x * cs + z * ss;
+      const z1 = -x * ss + z * cs;
+      const sc = FOCAL / (FOCAL + z1);
+      SX[i] = cx + x1 * sc;
+      SY[i] = cy + y * sc;
+      SC[i] = sc;
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(7, 7, 12, 0.28)';    // old frames fade into trails
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let b = 0; b < NB; b++) {
+      const list = buckets[b];
+      if (list.length === 0) continue;
+      ctx.fillStyle = bucketColors[b];
+      for (let k = 0; k < list.length; k++) {
+        const i = list[k];
+        const s = SZ[i] * SC[i];
+        ctx.fillRect(SX[i] - s / 2, SY[i] - s / 2, s, s);
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    frames++;
+    if (now - fpsStamp > 500) {
+      fps = Math.round((frames * 1000) / (now - fpsStamp));
+      frames = 0;
+      fpsStamp = now;
+      meter.textContent = `${N.toLocaleString('en-US')} חלקיקים · ${fps} פריימים בשנייה`;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- start ---------- */
+
+  resize();
+  allocate();
+  setPalette('ember');
+  setText(currentText);
+  meter.textContent = `${N.toLocaleString('en-US')} חלקיקים`;
+  if (!AudioCtx) {
+    soundBtn.disabled = true;
+    soundBtn.textContent = 'צליל אינו נתמך';
+  }
+  if (document.fonts) {
+    document.fonts.load('700 48px Heebo').then(() => {
+      if (current === 'text') setText(currentText);
+    }).catch(() => {});
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
